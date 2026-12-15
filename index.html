@@ -105,14 +105,60 @@ document.addEventListener("click",e=>{
  if(e.target.id==="gSend"){send({origem:"Mesa",quem:$("gMesa").value,obs:$("gObs").value,k:"gar"})}
 });
 function alert2(m){const d=document.createElement("div");d.className="card";d.textContent=m;d.style.border="1px solid var(--ac)";document.body.prepend(d);setTimeout(()=>d.remove(),2500)}
+
 async function send(o){
- const items=itemsOf(o.k);if(!items.length){alert2("Escolha pelo menos um item");return}
+ const items=itemsOf(o.k);
+ if(!items.length){alert2("Escolha pelo menos um item");return}
+
+ if(o.k==="cli" && $("cTipo").value==="Entrega" && !$("cEnd").value.trim()){
+  alert2("Digite seu endereço");
+  return;
+ }
+
  const id="p"+Date.now();
- const ord={id,origem:o.origem,quem:o.quem,obs:(hdText(o.k)+mxText(o.k)+(o.obs||"")),items,total:total(o.k),status:"novo",hora:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})};
+ const ord={
+  id,
+  origem:o.origem,
+  quem:o.quem,
+  obs:hdText(o.k)+mxText(o.k)+(o.obs||""),
+  items,
+  total:total(o.k),
+  status:"novo",
+  hora:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})
+ };
+
  orders.unshift(ord);
- if(db){try{await db.doc("orders/"+id).set(ord)}catch(e){alert2("Não foi possível salvar para os outros aparelhos (só em memória).")}}
- cart[o.k]={};sel[o.k]=[];selM[o.k]=[];o.k==="cli"?renderCli():renderGar();renderCoz();alert2("Pedido enviado! ✅");
+
+ if(db){
+  try{await db.doc("orders/"+id).set(ord)}
+  catch(e){alert2("Erro ao salvar pedido.");}
+ }
+
+ if(o.k==="cli"){
+  const mensagem=[
+   "🥟 *NOVO PEDIDO - CIA DO SALGADO*",
+   "",
+   "Cliente: "+ord.quem,
+   "",
+   "*PEDIDO:*",
+   ...items.map(i=>i.q+"x "+i.n+" - "+R(i.q*i.p)),
+   "",
+   ord.obs?"Observações: "+ord.obs:"",
+   "",
+   "*TOTAL: "+R(ord.total)+"*"
+  ].filter(Boolean).join("\n");
+
+  window.open("https://wa.me/5581993520534?text="+encodeURIComponent(mensagem),"_blank");
+ }
+
+ cart[o.k]={};
+ sel[o.k]=[];
+ selM[o.k]=[];
+ o.k==="cli"?renderCli():renderGar();
+ renderCoz();
+ alert2("Pedido preparado!");
 }
+
 function ticket(o){
  return ["CIA DO SALGADO – COMANDA","#"+o.id.slice(-4)+"  "+o.hora,o.origem+": "+o.quem,"------------------------",
  ...o.items.map(i=>i.q+"x "+i.n+"  "+R(i.q*i.p)),"------------------------",o.obs?"OBS: "+o.obs:"","TOTAL: "+R(o.total)].filter(Boolean).join("\n");
