@@ -26,6 +26,8 @@ input,select,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid 
 .novo{color:var(--ac)}.pronto{color:var(--ok)}
 .tot{position:sticky;bottom:6px;background:var(--card);border:1px solid var(--ac);border-radius:12px;padding:10px}
 pre{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--bd);padding:8px;border-radius:8px;font-size:.85rem}
+#pa{display:none}
+@media print{body>*:not(#pa){display:none!important}#pa{display:block;width:72mm;font:12px/1.3 monospace;color:#000;background:#fff}#pa pre{white-space:pre-wrap;border:0;background:#fff;color:#000;font-size:12px;padding:0;margin:0}body{background:#fff;padding:0;margin:0;max-width:none}@page{margin:2mm}}
 .hide{display:none}
 </style>
 </head>
@@ -34,7 +36,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--bd);paddin
 <nav>
  <button data-t="cli" class="on">Cliente</button>
  <button data-t="gar">Garçom (mesas)</button>
- <button data-t="coz">Pedidos / Cozinha</button>
+ <button data-t="coz">Pedidos</button>
  <button data-t="zap">WhatsApp</button>
 </nav>
 
@@ -42,10 +44,11 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--bd);paddin
 <section id="gar" class="hide"></section>
 <section id="coz" class="hide"></section>
 <section id="zap" class="hide"></section>
+<div id="pa"></div>
 
 <script>
 const RAW={
-"Salgados":[["Coxinha de frango",3],["Coxinha de charque",8],["Coxinha de camarão",10],["Coxinha de frango com bacon",3],["Risole de carne",3],["Risole de frango",3],["Risole de queijo",3],["Risole de queijo com presunto",3],["Enroladinho de salsicha",3],["Empada",4],["Pastel frito",2]],
+"Salgados":[["Coxinha de frango",3],["Coxinha de charque",10],["Coxinha de camarão",10],["Coxinha de frango com bacon",3],["Coxinha de frango com cream cheese",4],["Risole de carne",3],["Risole de frango",3],["Risole de queijo",3],["Risole de queijo com presunto",3],["Enroladinho de salsicha",3],["Tortilete",3],["Empada",5]],
 "Pastel tradicional":[["Pastel de frango",8],["Pastel de queijo",8],["Pastel de calabresa",8],["Pastel de carne",8],["Pastel de presunto",8],["Pastel portuguesa (mussarela, presunto, ovo cozido, orégano)",8],["Pastel misto (escolha até 3 sabores)",8]],
 "Pastel especial":[["Frango + Cream Cheese",15],["Frango + Bacon",14],["Frango + Bacon e cheddar",15],["3 queijos",14],["Charque",14],["Charque + Cream Cheese",15],["Charque + Queijo coalho",15],["Camarão + Creme cheese",15],["Carne de sol",14],["Carne de sol + Cream cheese",15],["Carne de sol + Queijo coalho",15]],
 "Pastel doce":[["Churros (doce de leite, açúcar e canela)",12],["Romeu e Julieta (queijo coalho + goiabada)",12],["Chocolate com morango",12]],
@@ -105,60 +108,15 @@ document.addEventListener("click",e=>{
  if(e.target.id==="gSend"){send({origem:"Mesa",quem:$("gMesa").value,obs:$("gObs").value,k:"gar"})}
 });
 function alert2(m){const d=document.createElement("div");d.className="card";d.textContent=m;d.style.border="1px solid var(--ac)";document.body.prepend(d);setTimeout(()=>d.remove(),2500)}
-
 async function send(o){
- const items=itemsOf(o.k);
- if(!items.length){alert2("Escolha pelo menos um item");return}
-
- if(o.k==="cli" && $("cTipo").value==="Entrega" && !$("cEnd").value.trim()){
-  alert2("Digite seu endereço");
-  return;
- }
-
+ const items=itemsOf(o.k);if(!items.length){alert2("Escolha pelo menos um item");return}
  const id="p"+Date.now();
- const ord={
-  id,
-  origem:o.origem,
-  quem:o.quem,
-  obs:hdText(o.k)+mxText(o.k)+(o.obs||""),
-  items,
-  total:total(o.k),
-  status:"novo",
-  hora:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})
- };
-
+ const ord={id,origem:o.origem,quem:o.quem,obs:(hdText(o.k)+mxText(o.k)+(o.obs||"")),items,total:total(o.k),status:"novo",hora:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})};
  orders.unshift(ord);
-
- if(db){
-  try{await db.doc("orders/"+id).set(ord)}
-  catch(e){alert2("Erro ao salvar pedido.");}
- }
-
- if(o.k==="cli"){
-  const mensagem=[
-   "🥟 *NOVO PEDIDO - CIA DO SALGADO*",
-   "",
-   "Cliente: "+ord.quem,
-   "",
-   "*PEDIDO:*",
-   ...items.map(i=>i.q+"x "+i.n+" - "+R(i.q*i.p)),
-   "",
-   ord.obs?"Observações: "+ord.obs:"",
-   "",
-   "*TOTAL: "+R(ord.total)+"*"
-  ].filter(Boolean).join("\n");
-
-  window.open("https://wa.me/5581993520534?text="+encodeURIComponent(mensagem),"_blank");
- }
-
- cart[o.k]={};
- sel[o.k]=[];
- selM[o.k]=[];
- o.k==="cli"?renderCli():renderGar();
- renderCoz();
- alert2("Pedido preparado!");
+ if(db){try{await db.doc("orders/"+id).set(ord)}catch(e){alert2("Não foi possível salvar para os outros aparelhos (só em memória).")}}
+ cart[o.k]={};sel[o.k]=[];selM[o.k]=[];o.k==="cli"?renderCli():renderGar();renderCoz();alert2("Pedido enviado! ✅");
 }
-
+document.addEventListener("click",e=>{const b=e.target.closest("[data-prn]");if(!b)return;const o=orders.find(x=>x.id===b.dataset.prn);if(!o)return;$("pa").innerHTML="<pre>"+esc(ticket(o))+"</pre>";window.print()});
 function ticket(o){
  return ["CIA DO SALGADO – COMANDA","#"+o.id.slice(-4)+"  "+o.hora,o.origem+": "+o.quem,"------------------------",
  ...o.items.map(i=>i.q+"x "+i.n+"  "+R(i.q*i.p)),"------------------------",o.obs?"OBS: "+o.obs:"","TOTAL: "+R(o.total)].filter(Boolean).join("\n");
@@ -166,7 +124,7 @@ function ticket(o){
 function renderCoz(){
  $("coz").innerHTML=orders.length?orders.map(o=>`<div class="card"><div class="row"><b>${esc(o.origem)}: ${esc(o.quem)}</b><span class="tag ${o.status}">${o.status}</span></div>
  <div class="mut">${o.hora}</div><pre>${esc(ticket(o))}</pre>
- <div class="row"><button class="btn" data-print="${o.id}">⬇ Baixar comanda</button>
+ <div class="row" style="flex-wrap:wrap"><button class="btn" data-prn="${o.id}">🖨 Imprimir</button><button class="btn" data-print="${o.id}">⬇ Baixar comanda</button>
  <button class="btn p" data-st="${o.id}">${o.status==="novo"?"Marcar pronto":"Entregue ✓"}</button></div></div>`).join("")
  :`<div class="card mut">Nenhum pedido ainda. Faça um pedido na aba Cliente ou Garçom.</div>`;
 }
