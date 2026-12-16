@@ -120,7 +120,7 @@ async function send(o){
  cart[o.k]={};sel[o.k]=[];selM[o.k]=[];o.k==="cli"?renderCli():renderGar();renderCoz();alert2("Pedido enviado! ✅");
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-prn]");if(!b)return;const o=orders.find(x=>x.id===b.dataset.prn);if(!o)return;$("pa").innerHTML="<pre>"+esc(ticket(o))+"</pre>";window.print()});
-const WHATS=""; // NÚMERO DO WHATSAPP DA PASTELARIA com 55 + DDD, sem espaços. Ex.: "5581999999999"
+const WHATS="5581993520534"; // NÚMERO DO WHATSAPP DA PASTELARIA com 55 + DDD, sem espaços. Ex.: "5581999999999"
 function waMsg(k,nome,tipo,end,obs){
  const L=["*Novo pedido – Cia do Salgado*","Nome: "+nome,"Tipo: "+tipo+(tipo==="Entrega"?(end?" – "+end:"")+" (taxa de entrega a combinar)":""),"",...itemsOf(k).map(i=>i.q+"x "+i.n+" – "+R(i.q*i.p))];
  const ex=hdText(k)+mxText(k);if(ex)L.push("",ex.trim());
