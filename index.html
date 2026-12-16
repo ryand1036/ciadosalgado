@@ -88,7 +88,7 @@ function renderCli(){
  <div class="card"><input id="cNome" placeholder="Seu nome"><select id="cTipo"><option>Retirar no balcão</option><option>Entrega</option></select>
  <input id="cEnd" placeholder="Endereço (se entrega)"></div>${menuHTML("cli")}
  <textarea id="cObs" placeholder="Acompanhamentos (até 3: tomate, cebola, milho, queijo, maionese, ketchup) e observações"></textarea>
- <div class="tot row"><b id="cTot">${R(total("cli"))}</b><button class="btn p" id="cSend">Enviar pedido</button></div>`;
+ <div class="tot row"><b id="cTot">${R(total("cli"))}</b><button class="btn p" id="cSend">Enviar pedido pelo WhatsApp</button></div>`;
 }
 function renderGar(){
  $("gar").innerHTML=`<div class="card"><div class="mut">Mesa</div><select id="gMesa">${Array.from({length:12},(_,i)=>`<option>Mesa ${i+1}</option>`).join("")}</select></div>${menuHTML("gar")}
@@ -103,6 +103,9 @@ document.addEventListener("click",e=>{
 document.addEventListener("click",e=>{
  if(e.target.id==="cSend"){
   const nome=$("cNome").value.trim();if(!nome){alert2("Digite seu nome");return}
+  if(!itemsOf("cli").length){alert2("Escolha pelo menos um item");return}
+  const wa=waMsg("cli",nome,$("cTipo").value,$("cEnd").value,$("cObs").value);
+  window.open("https://wa.me/"+WHATS+"?text="+encodeURIComponent(wa),"_blank");
   send({origem:"Cliente",quem:nome+" ("+$("cTipo").value+(($("cEnd").value&&$("cTipo").value==="Entrega")?" – "+$("cEnd").value:"")+")",obs:$("cObs").value,k:"cli"});
  }
  if(e.target.id==="gSend"){send({origem:"Mesa",quem:$("gMesa").value,obs:$("gObs").value,k:"gar"})}
@@ -117,6 +120,12 @@ async function send(o){
  cart[o.k]={};sel[o.k]=[];selM[o.k]=[];o.k==="cli"?renderCli():renderGar();renderCoz();alert2("Pedido enviado! ✅");
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-prn]");if(!b)return;const o=orders.find(x=>x.id===b.dataset.prn);if(!o)return;$("pa").innerHTML="<pre>"+esc(ticket(o))+"</pre>";window.print()});
+const WHATS=""; // NÚMERO DO WHATSAPP DA PASTELARIA com 55 + DDD, sem espaços. Ex.: "5581999999999"
+function waMsg(k,nome,tipo,end,obs){
+ const L=["*Novo pedido – Cia do Salgado*","Nome: "+nome,"Tipo: "+tipo+(tipo==="Entrega"?(end?" – "+end:"")+" (taxa de entrega a combinar)":""),"",...itemsOf(k).map(i=>i.q+"x "+i.n+" – "+R(i.q*i.p))];
+ const ex=hdText(k)+mxText(k);if(ex)L.push("",ex.trim());
+ if(obs)L.push("","Obs: "+obs);
+ L.push("","*Total: "+R(total(k))+"*");return L.join("\n")}
 function ticket(o){
  return ["CIA DO SALGADO – COMANDA","#"+o.id.slice(-4)+"  "+o.hora,o.origem+": "+o.quem,"------------------------",
  ...o.items.map(i=>i.q+"x "+i.n+"  "+R(i.q*i.p)),"------------------------",o.obs?"OBS: "+o.obs:"","TOTAL: "+R(o.total)].filter(Boolean).join("\n");
